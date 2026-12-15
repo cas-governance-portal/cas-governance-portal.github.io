@@ -3609,6 +3609,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Technology choices">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#selected-technologies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Selected Technologies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered-and-set-aside" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered and Set Aside
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3631,6 +3659,56 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Non-functional characteristics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reliability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reliability
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#performance-latency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance &amp; Latency
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cost-efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cost &amp; Efficiency
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#operability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operability
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3652,6 +3730,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Adoption guidance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#migration-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migration Path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#governance-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Governance Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3685,87 +3791,110 @@
 
 <h1 id="reference-architecture-provider-agnostic-llm-gateway">Reference Architecture: Provider-Agnostic LLM Gateway</h1>
 <h2 id="purpose-when-to-use-this">Purpose &amp; when to use this</h2>
-<p>The Provider-Agnostic LLM Gateway encapsulates model invocations behind a unified interface, decoupling application and agentic logic from vendor-specific APIs. It allows seamless switching between multi-cloud LLM providers and enables zero-cost deterministic offline execution via local mock implementations.</p>
+<p>The Provider-Agnostic LLM Gateway establishes a decoupled boundary between autonomous agent reasoning logic and concrete foundation model providers. It provides a standardized contract for prompt completion, streaming, and tool execution, backed by both live-provider integrations and deterministic offline mocks.</p>
 <h3 id="when-to-use-this">When to use this</h3>
 <ul>
-<li>When applications or autonomous agents need multi-provider routing (e.g., fallback between OpenAI, Anthropic, or local models) without refactoring business logic.</li>
-<li>When automated continuous integration (CI) test suites and local developer environments need to run deterministic evaluation loops without external network dependencies, latency, or API token expenses.</li>
-<li>When governance policies mandate centralized telemetry, rate limiting, token usage tracking, and schema validation across heterogeneous LLM calls.</li>
+<li>When building autonomous agent workflows or intelligence pipelines that must operate across multiple model vendors (e.g., OpenAI, Anthropic, Bedrock, Azure) without rewriting business logic.</li>
+<li>When continuous integration (CI/CD) pipelines require deterministic, zero-cost, and network-isolated verification of agent prompt generation and state transitions.</li>
+<li>When applications require dynamic model routing, automated provider failover, or cost-based request routing at runtime.</li>
+<li>When centralized token accounting, prompt telemetry, and uniform rate-limiting must be applied across heterogeneous model providers.</li>
 </ul>
 <h3 id="when-not-to-use-this">When NOT to use this</h3>
 <ul>
-<li>Single-model, low-complexity prototypes or scripts where direct SDK integration introduces negligible architectural lock-in.</li>
-<li>Ultra-low latency streaming use cases requiring proprietary protocol optimizations (e.g., raw WebSockets directly into custom on-premise hardware) where an abstraction layer introduces unacceptable overhead.</li>
-<li>Scenarios where application logic relies heavily on deep, non-standardized provider-proprietary features that cannot be normalized across an industry interface without extensive leaky abstractions.</li>
+<li>In simple single-purpose prototypes or exploratory scripts where a direct vendor SDK call is sufficient and multi-vendor portability is not required.</li>
+<li>When the application relies heavily on deep, non-standardized proprietary model features (e.g., bespoke vendor-specific playground features or proprietary stateful session APIs) that cannot be cleanly modeled behind an abstraction.</li>
+<li>When ultra-low latency constraints (e.g., sub-10ms trading or local embedded devices) make any abstraction layer or gateway proxy hop unacceptable.</li>
 </ul>
 <h2 id="overview">Overview</h2>
 <pre class="mermaid"><code>flowchart LR
-    caller["Agent Orchestrator (Container)"]
-    gateway["LLM Gateway Interface (Container)"]
-    adapter_real["LiteLLM Provider Adapter (Container)"]
-    adapter_mock["Mock Client Adapter (Container)"]
-    cache[("Inference Cache (Data store)")]
-    ext_llm["External LLM Providers (External System)"]
+    agentApp["Agent Application (Container)"]
+    gateway["LLM Client Interface (Container)"]
+    litellmClient["LiteLLM Client Adapter (Container)"]
+    mockClient["Mock LLM Client (Container)"]
+    providerA["OpenAI / Anthropic (External System)"]
+    providerB["Azure / Bedrock (External System)"]
 
-    caller --&gt;|1. Request Inference| gateway
-    gateway --&gt;|2. Check Cache| cache
-    gateway --&gt;|3a. Forward Active Call| adapter_real
-    gateway --&gt;|3b. Forward Test/Offline Call| adapter_mock
-    adapter_real --&gt;|4. Dispatch Normalized API Call| ext_llm
+    agentApp --&gt;|Inference Request| gateway
+    gateway --&gt;|Route Production Traffic| litellmClient
+    gateway --&gt;|Route Test / CI Traffic| mockClient
+    litellmClient --&gt;|Primary API Call| providerA
+    litellmClient --&gt;|Fallback / Switch| providerB
 
     classDef container fill:#1168bd,stroke:#0b4884,color:#fff
     classDef store fill:#1168bd,stroke:#0b4884,color:#fff
     classDef external fill:#666666,stroke:#333333,color:#fff
-    class caller,gateway,adapter_real,adapter_mock container
-    class cache store
-    class ext_llm external</code></pre>
+    class agentApp,gateway,litellmClient,mockClient container
+    class providerA,providerB external</code></pre>
 <h2 id="components">Components</h2>
 <ul>
-<li><strong>LLM Gateway Interface</strong> (<code>src/cas_runner/llm/base.py</code>): Exposes an abstract client contract (e.g., unified generate, embed, and structured output methods) defining strict input and output schemas regardless of the backing model.</li>
-<li><strong>LiteLLM Client Adapter</strong> (<code>src/cas_runner/llm/litellm_client.py</code>): Translates standard gateway requests into provider-specific schemas (e.g., Anthropic, OpenAI, Bedrock), managing authentication, backoff retries, and dynamic model routing.</li>
-<li><strong>Mock Client Adapter</strong> (<code>src/cas_runner/llm/mock_client.py</code>): Delivers configurable, deterministic synthetic responses and recorded fixtures to support hermetic unit testing, CI pipelines, and zero-cost local development.</li>
-<li><strong>Prompt &amp; Schema Validator</strong> (<code>src/cas_runner/llm/validators.py</code>): Validates structured responses against Pydantic or JSON schemas prior to returning outputs to the caller, abstracting schema repair logic.</li>
+<li><strong>LLM Client Protocol / Base Contract</strong> (<code>src/cas_runner/llm/client_protocol.py</code>): Declares the core interface contract (e.g., completion, streaming, tool/function calling) decoupled from vendor-specific payload structures.</li>
+<li><strong>LiteLLM Client Adapter</strong> (<code>src/cas_runner/llm/litellm_client.py</code>): Implements the LLM contract by translating requests into standardized LiteLLM multi-provider calls, managing live retries, and formatting provider responses.</li>
+<li><strong>Mock LLM Client Adapter</strong> (<code>src/cas_runner/llm/mock_client.py</code>): Provides deterministic, offline synthetic responses and fixture replay for continuous integration, regression testing, and local agent development.</li>
+<li><strong>Gateway Factory / Provider Router</strong> (<code>src/cas_runner/llm/factory.py</code>): Inspects execution configuration and runtime flags to instantiate the appropriate adapter (live LiteLLM client vs. deterministic Mock client).</li>
 </ul>
 <h2 id="technology-choices">Technology choices</h2>
-<p>Recommended Primary Adapter: LiteLLM or an internal unified wrapper over standard REST/gRPC endpoints. LiteLLM is selected for its broad multi-provider coverage (100+ models), built-in fallback routing, and transparent translation of standard OpenAI-compatible payloads.</p>
-<p>Alternatives Considered and Set Aside:
-- Direct Vendor SDKs (e.g., <code>openai</code>, <code>anthropic</code>): Set aside due to strong vendor lock-in, disparate error handling semantics, and inability to run deterministic test fixtures without deep monkey-patching.
-- LangChain / LlamaIndex core bindings: Set aside when only standard LLM calling is required; direct gateway abstractions avoid heavy framework dependencies and frequent upstream breaking changes.</p>
-<h2 id="variants">Variants</h2>
+<h3 id="selected-technologies">Selected Technologies</h3>
 <ul>
-<li><strong>Offline Mock Variant</strong>: Directs all LLM calls to in-memory fixtures or recorded disk caches, guaranteeing reproducible evaluation runs and zero credential requirements in CI.</li>
-<li><strong>Resilient Multi-Provider Fallback</strong>: Configures the adapter to automatically retry transient network errors or rate limit failures against secondary backup providers (e.g., fallback from primary Claude 3.5 Sonnet to GPT-4o).</li>
-<li><strong>Self-Hosted / On-Premise Gateway</strong>: Routes calls through a self-hosted API gateway instance (e.g., LiteLLM Proxy or vLLM) for enterprise telemetry enforcement and egress IP whitelisting.</li>
+<li><strong>LiteLLM</strong>: Selected as the unified translation layer. LiteLLM normalizes requests and responses across 100+ LLMs into OpenAI-compatible format, eliminating the need to maintain custom API clients for each provider.</li>
+<li><strong>Python Abstract Base Classes (ABCs) / Protocols</strong>: Selected to enforce strict compile-time and runtime compliance across mock and production clients.</li>
 </ul>
-<h2 id="non-functional-characteristics">Non-functional characteristics</h2>
+<h3 id="alternatives-considered-and-set-aside">Alternatives Considered and Set Aside</h3>
 <ul>
-<li><strong>Reliability</strong>: Mitigates downstream provider outages via automated failover and backoff strategies; isolates business logic from upstream API deprecations.</li>
-<li><strong>Performance &amp; Latency</strong>: Adds minimal overhead (&lt;2ms in-memory translation latency); supports asynchronous streaming and optional prompt/response response caching to minimize roundtrips.</li>
-<li><strong>Cost &amp; Efficiency</strong>: Drastically cuts development and automated testing expenses by routing CI workflows through the Mock Client Adapter; enables cross-provider cost optimization based on task complexity.</li>
-<li><strong>Operability</strong>: Unifies logging, audit tracking, token counting, and metrics instrumentation into a single chokepoint.</li>
+<li><strong>Direct Vendor SDKs (OpenAI SDK, Anthropic SDK)</strong>: Set aside because coupling directly to vendor SDKs produces vendor lock-in, increases maintenance friction when switching models, and complicates deterministic mocking across distinct SDK interfaces.</li>
+<li><strong>Heavyweight Frameworks (LangChain / LlamaIndex core engines)</strong>: Set aside to avoid high dependency churn, tight coupling to framework abstractions, and unnecessary complexity when only reliable model dispatch and translation are required.</li>
+</ul>
+<h2 id="variants">Variants</h2>
+<ol>
+<li><strong>In-Process Embedded Gateway (Current Reference)</strong>: The gateway is integrated directly within the runner application as an importable module with adapter implementations (<code>LiteLLMClient</code>, <code>MockLLMClient</code>). Best suited for containerized agent runtimes with minimal operational footprint.</li>
+<li><strong>Sidecar / Central Proxy Gateway</strong>: The gateway runs as an independent daemon (e.g., LiteLLM Proxy service) handling authentication, rate-limiting, and centralized caching across multiple microservices. Best suited for multi-tenant, polyglot enterprise clusters.</li>
+<li><strong>Deterministic Record-and-Replay Gateway</strong>: Extends the mock client to record real upstream provider responses as serialized fixtures on first run and replay them deterministically in subsequent integration suites.</li>
+</ol>
+<h2 id="non-functional-characteristics">Non-functional characteristics</h2>
+<h3 id="reliability">Reliability</h3>
+<ul>
+<li>Prevents cascade failures by supporting automatic fallback routing to alternative providers or model tiers upon provider rate limiting or 5xx outages.</li>
+<li>Isolates pipeline tests from third-party vendor downtime, guaranteeing CI pipeline stability.</li>
+</ul>
+<h3 id="performance-latency">Performance &amp; Latency</h3>
+<ul>
+<li>Negligible in-process abstraction overhead (&lt;2ms per call added by payload translation).</li>
+<li>Full support for streaming completions to maintain low time-to-first-token (TTFT) in interactive workflows.</li>
+</ul>
+<h3 id="cost-efficiency">Cost &amp; Efficiency</h3>
+<ul>
+<li>Eliminates CI token consumption through the Mock LLM Client adapter.</li>
+<li>Enables rule-based model routing (e.g., directing simple classification steps to smaller, cost-effective models while reserving frontier models for synthesis).</li>
+</ul>
+<h3 id="operability">Operability</h3>
+<ul>
+<li>Centralizes logging of model usage, token counts, and latency across all model providers.</li>
+<li>Enables zero-code model migration and prompt evaluation by switching environment configurations.</li>
 </ul>
 <h2 id="anti-patterns-known-pitfalls">Anti-patterns &amp; known pitfalls</h2>
-<ul>
-<li><strong>Leaky Vendor Features</strong>: Exposing provider-specific hyper-parameters or system prompt formats directly through the gateway contract, breaking consumer interchangeability. <em>(Remedy: Normalize request options or use an explicit typed metadata map)</em>.</li>
-<li><strong>Mock Drift</strong>: Allowing the Mock Client Adapter schemas to drift out of sync with actual production provider schemas. <em>(Remedy: Maintain periodic contract testing suites validating real provider responses against mock contract assertions)</em>.</li>
-<li><strong>Silent Schema Coercion Failures</strong>: Swallowing schema parsing errors from unpredictable LLM outputs. <em>(Remedy: Implement strict validation with explicit retry loops and repair prompts at the gateway level)</em>.</li>
-</ul>
-<h2 id="adoption-guidance">Adoption guidance</h2>
 <ol>
-<li>Identify all direct model SDK imports across the project and define a common abstract base class (<code>BaseLLMClient</code>) capturing current input/output contracts.</li>
-<li>Implement the <code>MockLLMClient</code> adapter and migrate automated unit and integration tests to verify deterministic execution without API keys.</li>
-<li>Implement the <code>LiteLLMClient</code> adapter for production environments, wrapping environment-based provider selection.</li>
-<li>Route all agent orchestration components through the gateway factory.</li>
+<li><strong>Leaky Provider Abstractions</strong>: Exposing provider-specific parameters (e.g., proprietary top_k or thinking budget parameters) directly through the base contract. <em>Remedy</em>: Standardize parameters within a unified options object and map them in the concrete adapter.</li>
+<li><strong>Live LLM Dependencies in Automated Tests</strong>: Permitting unit or integration test suites to issue live network requests to LLM APIs. <em>Remedy</em>: Enforce default instantiation of <code>MockLLMClient</code> in test environments via test harness fixtures.</li>
+<li><strong>Hardcoded Vendor Logic in Agent Runners</strong>: Branching business logic based on raw provider names rather than capability flags (e.g., <code>client.supports_function_calling</code>). <em>Remedy</em>: Encapsulate capability negotiation within the gateway protocol.</li>
 </ol>
-<p><strong>Governance &amp; Ownership</strong>:
-- Domain: Core Foundation &amp; AI Platform
-- Initiative: AI Governance and Decoupling
-- Ownership: CAS Platform Engineering Team</p>
+<h2 id="adoption-guidance">Adoption guidance</h2>
+<h3 id="migration-path">Migration Path</h3>
+<ol>
+<li><strong>Define Protocol</strong>: Establish the unified interface protocol for prompt completions and tool invocation.</li>
+<li><strong>Implement Mock Client</strong>: Deploy <code>MockLLMClient</code> to decouple existing test suites from remote APIs.</li>
+<li><strong>Implement Adapter</strong>: Introduce <code>LiteLLMClient</code> for production workloads, redirecting existing vendor-specific calls to the gateway interface.</li>
+<li><strong>Adopt Gateway Factory</strong>: Configure dependency injection or factory patterns in agent runtimes to dynamically bind clients based on execution context (<code>RUN_MODE=test</code> vs. <code>RUN_MODE=prod</code>).</li>
+</ol>
+<h3 id="governance-context">Governance Context</h3>
+<ul>
+<li><strong>Domain</strong>: AI Engineering &amp; Foundation Platform Architecture</li>
+<li><strong>Initiative</strong>: Core Autonomous Agent Framework</li>
+<li><strong>Recommended Owner</strong>: Core Agent Platform Team</li>
+</ul>
 <h2 id="related">Related</h2>
 <ul>
-<li>ADR: LLM Client Decoupling and CI Mock Strategy</li>
-<li>Source File: <code>src/cas_runner/llm/litellm_client.py</code></li>
-<li>Source File: <code>src/cas_runner/llm/mock_client.py</code></li>
+<li>ADR: LLM Client Interface and LiteLLM Integration</li>
+<li>Reference Implementation: <code>src/cas_runner/llm/litellm_client.py</code></li>
+<li>Test Fixture Client: <code>src/cas_runner/llm/mock_client.py</code></li>
 </ul>
 
 
@@ -3773,9 +3902,6 @@
 
 
 
-
-  
-  
 
 
 

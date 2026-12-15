@@ -1,187 +1,145 @@
 global_pattern_candidates:
-- id: provider-agnostic-llm-facade
+- id: provider-agnostic-llm-gateway
   scope: global
   classification: core
-  evidence_summary: Implemented in src/cas_runner/llm/litellm_client.py (LiteLLMClient)
-    and src/cas_runner/llm/mock_client.py (MockLLMClient). High evidence across all
-    architecture scans.
-  rationale: Foundational port-and-adapter pattern decoupling agent reasoning from
-    specific model providers while enabling zero-cost, deterministic offline testing
-    in CI.
+  evidence_summary: Implemented in src/cas_runner/llm/litellm_client.py and mock_client.py
+    with uniform invocation contracts and test-double parity.
+  rationale: Decouples autonomous agent reasoning logic from concrete model providers,
+    ensuring vendor diversification and zero-cost deterministic offline testing.
   promotion_readiness: high
-- id: sequential-pipeline-flow-runner
-  scope: global
-  classification: core
-  evidence_summary: Implemented in src/cas_runner/runner.py (FlowRunner) and src/cas_runner/cli.py.
-    Core orchestration backbone for automated architecture flows.
-  rationale: Essential pipeline coordinator executing ordered multi-step agent and
-    governance stages via a shared execution context.
-  promotion_readiness: high
-- id: finite-state-governance-engine
+- id: state-machine-governance-engine
   scope: global
   classification: core
   evidence_summary: Implemented in src/cas_runner/governance/governance_action_engine.py
-    (TransitionRegistry, GovernanceActionEngine) and src/cas_runner/governance/models.py.
-  rationale: Critical control plane invariant constraining agent state mutations to
-    an explicit, registered finite state machine to prevent unauthorized lifecycle
-    jumps.
+    with TransitionRegistry and GovernanceAction models.
+  rationale: Essential safety architecture that bounds agent autonomy by restricting
+    mutations and lifecycle state changes to explicitly permitted transitions.
   promotion_readiness: high
-- id: schema-enforced-domain-contracts
-  scope: global
-  classification: core
-  evidence_summary: Extensively verified in src/cas_runner/governance/models.py and
-    src/cas_runner/steering/models.py using Pydantic and JSON Schema.
-  rationale: Foundational data integrity pattern guaranteeing that probabilistic agent
-    outputs strictly conform to typed domain contracts before persisting.
-  promotion_readiness: high
-- id: file-backed-blackboard-workspace
-  scope: global
-  classification: core
-  evidence_summary: Persisted under cas-knowledge/ (global, projects, runtime, templates)
-    and bootstrapped via src/cas_runner/bootstrap.py.
-  rationale: Foundational architectural pattern using version-controlled filesystem
-    structures as long-term, inspectable, GitOps-friendly agent memory.
-  promotion_readiness: high
-- id: rule-grounded-compliance-evaluation
+- id: compliance-guardrail-engine
   scope: global
   classification: core
   evidence_summary: Implemented in src/cas_runner/governance/compliance_engine.py
-    (ComplianceEngine) and models.py (ComplianceFinding, ComplianceMetrics).
-  rationale: Core governance mechanism verifying codebase changes and candidate decisions
-    against codified rule contexts to generate structured findings.
+    accompanied by typed Pydantic ComplianceFinding models.
+  rationale: Provides deterministic, automated evaluation of agent and architectural
+    artifacts against codified constraints before state persistence.
   promotion_readiness: high
-- id: declarative-agent-command-registry
+- id: file-backed-blackboard-knowledge-base
+  scope: global
+  classification: core
+  evidence_summary: Extensive directory structure under cas-knowledge/ with standardized
+    Markdown/YAML templates for rules, decisions, and signals.
+  rationale: Serves as an inspectable, Git-versioned blackboard architecture for shared
+    agent memory and human-in-the-loop review.
+  promotion_readiness: high
+- id: sequential-flow-pipeline-runner
+  scope: global
+  classification: core
+  evidence_summary: Implemented in src/cas_runner/runner.py via FlowRunner threading
+    shared mutable execution context across distinct step interfaces.
+  rationale: Establishes a predictable, inspectable execution backbone for multi-phase
+    agentic workflows, avoiding uncontrolled autonomous loops.
+  promotion_readiness: high
+- id: declarative-agent-skill-packaging
   scope: global
   classification: supporting
-  evidence_summary: Defined in .agents/commands/speckit.plan.toml and .agents/commands/speckit.analyze.toml.
-  rationale: Externalizes agent task specifications and skills into declarative configuration
-    files, enabling multi-agent runtime invocation without hardcoded CLI commands.
+  evidence_summary: Implemented under .agents/skills/ and .claude/skills/ with standardized
+    Markdown instructions, tool configs, and test suites.
+  rationale: Encapsulates specialized domain procedures into discrete, discoverable,
+    and cross-platform agent skill bundles.
   promotion_readiness: high
-- id: portable-skill-packaging
+- id: evidence-derived-health-scoring
   scope: global
   classification: supporting
-  evidence_summary: Mirrored structure across .agents/skills/ and .claude/skills/
-    with symlink/copy bootstrapping in src/cas_runner/bootstrap.py.
-  rationale: Encapsulates task-specific agent capabilities into discrete, discoverable
-    markdown and script packages portable across diverse IDE and CLI harnesses.
+  evidence_summary: Implemented in src/cas_runner/dashboard/health_model.py computing
+    HealthStatus and explanatory diagnostic reasons from metric aggregates.
+  rationale: Translates high-volume telemetry and compliance findings into actionable
+    categorical health signals for humans and automated circuit breakers.
   promotion_readiness: high
-- id: subagent-verification-boundary
+- id: declarative-steering-projection
   scope: global
   classification: supporting
-  evidence_summary: Defined in .agents/subagents/verifier.md and .claude/agents/verifier.md.
-  rationale: Separates generation from verification by routing outputs to an independent
-    verifier subagent to prevent self-confirmation bias.
-  promotion_readiness: high
-- id: declarative-skill-eval-harness
+  evidence_summary: Implemented in src/cas_runner/steering/models.py projecting RawGitDelta
+    and CapabilityRecord models into typed PromptFacts.
+  rationale: Grounds downstream agent generation strictly in verified repository deltas,
+    mitigating context bloat and LLM hallucinations.
+  promotion_readiness: medium
+- id: telemetry-observable-agent-steps
   scope: global
   classification: supporting
-  evidence_summary: Models in src/cas_runner/skills/models.py and CI pipeline in .github/workflows/cas-skill-evals.yml.
-  rationale: Provides a formal evaluation suite with typed assertions and test cases
-    to continuously measure and prevent regression in agent skills.
-  promotion_readiness: high
-- id: heterogeneous-agent-telemetry-normalization
-  scope: global
-  classification: supporting
-  evidence_summary: Implemented in src/cas_runner/dashboard/agent_telemetry.py supporting
-    ClaudeCode, Antigravity, and generic CodingAgent spans.
-  rationale: Normalizes disparate external agent execution logs and traces into a
-    standardized OpenTelemetry-compatible span model with cost calculation.
-  promotion_readiness: high
-- id: deterministic-health-scoring
-  scope: global
-  classification: supporting
-  evidence_summary: Implemented in src/cas_runner/dashboard/health_model.py (calculate_health,
-    get_health_reasons, HealthStatus).
-  rationale: Calculates composite health indicators and diagnostic explanations as
-    pure, side-effect-free functions over quantitative metrics.
-  promotion_readiness: high
-- id: idempotent-workspace-bootstrapping
-  scope: global
-  classification: supporting
-  evidence_summary: Implemented in src/cas_runner/bootstrap.py (bootstrap, init_workspace,
-    merge_cas_governance_block).
-  rationale: Automates project scaffolding and non-destructive configuration block
-    injection, ensuring agents operate with active governance rules upon onboarding.
-  promotion_readiness: high
-- id: delta-driven-prompt-fact-projection
-  scope: global
-  classification: supporting
-  evidence_summary: Defined in src/cas_runner/steering/models.py (PromptFact, SteeringRuntimeIndex,
-    ArchitecturalDelta) and projection workflows.
-  rationale: Transforms raw Git changes into verified, typed facts to ground downstream
-    LLM prompts and eliminate hallucinations.
-  promotion_readiness: high
-- id: reconciliation-agentic-merger
-  scope: global
-  classification: supporting
-  evidence_summary: Implemented in src/cas_runner/governance/agentic_merger.py returning
-    typed ResolutionResult models.
-  rationale: Employs an LLM-assisted reconciler to resolve semantic merge conflicts
-    in structured architectural documentation where textual 3-way git merges fail.
+  evidence_summary: Backed by OpenTelemetry dependencies in pyproject.toml and TraceableMetric
+    domain models in governance.
+  rationale: Enables distributed span correlation, step latency analysis, and token
+    cost attribution across multi-step agent interactions.
   promotion_readiness: medium
 project_pattern_candidates:
-- id: ci-encoded-architecture-guardrails
+- id: idempotent-workspace-bootstrap-merger
   scope: project
-  rationale: Script specs/090-simplify-cicd-workflows/validate_workflows.py implements
-    highly specific checks tailored to the CAS repository workflow structure.
+  rationale: Specific to CAS workspace attachment, managing local symlink creation,
+    AGENTS.md injection, and Claude settings overrides.
+  future_promotion_potential: medium
+- id: heterogeneous-agent-telemetry-adapter
+  scope: project
+  rationale: Tailored to normalising proprietary log formats specifically from Claude
+    Code, Antigravity, and CAS CLI runners.
   future_promotion_potential: high
-- id: multi-runtime-agent-parity
+- id: ci-workflow-constraint-suite
   scope: project
-  rationale: Simultaneous synchronization between AGENTS.md, CLAUDE.md, and GEMINI.md
-    is specific to the current heterogeneous tool configuration of ideas-to-life-cas.
-  future_promotion_potential: medium
-- id: runtime-execution-context-bundle
-  scope: project
-  rationale: Specific disk bundle convention using cas-knowledge/runtime/execution-profile.yaml
-    and rule-context.json reflects local runner storage mechanics.
-  future_promotion_potential: medium
-- id: human-onboarding-checklist
-  scope: project
-  rationale: Interactive checklist rendered in CLI bootstrap is tailored to current
-    GitHub Actions secret and variable configuration needs of this repository.
+  rationale: Encapsulates repository-specific GitHub Actions workflow validation scripts
+    within specs/090-simplify-cicd-workflows.
   future_promotion_potential: low
-- id: pattern-scope-classification-framework
+- id: bff-rest-route-projection
   scope: project
-  rationale: Governs the local reference architecture taxonomy within ideas-to-life-cas
-    prior to cross-organizational enterprise rollout.
-  future_promotion_potential: high
-- id: ci-driven-steering-projection
+  rationale: Presentation-layer REST route projection implemented specifically for
+    the showcase web application.
+  future_promotion_potential: low
+- id: docs-as-code-portal-projection
   scope: project
-  rationale: Workflow wiring in cas-build-steering-projection.yml and cas-continuous-architecture.yml
-    reflects project-specific CI triggers.
-  future_promotion_potential: medium
+  rationale: Directly couples MkDocs material themes and static DrawIO export configuration
+    for project documentation publishing.
+  future_promotion_potential: low
 candidate_patterns_requiring_review:
-- id: pattern-code-intelligence-drift-alignment
-  rationale: Visionary concept for comparing codebase ASTs against declared architectural
-    intent to detect architectural drift.
-  evidence_gaps: Lacks concrete AST extraction components in current codebase; supported
-    only by architectural vision documents.
-  recommended_next_step: Defer until AST parsing services and diff engines are implemented
-    in cas_runner.
-- id: pattern-automated-detect-analyse-execute-loop
-  rationale: High-level autonomous closed-loop governance proposal.
-  evidence_gaps: Requires clearer operational boundary between autonomous agent execution
-    and mandatory human architectural sign-off.
-  recommended_next_step: Define human-in-the-loop transition contracts before promoting
-    to global candidate.
-- id: lineage-aware-architectural-delta-slicing
-  rationale: Maps raw VCS changes directly to capability lineage graphs.
-  evidence_gaps: Data models exist in steering/models.py, but runtime consumption
-    by the FlowRunner is not yet fully exercised.
-  recommended_next_step: Gather runtime traces showing capability lineage slice resolution
-    across multiple project repositories.
-- id: human-in-the-loop-governance
-  rationale: Approval gates for high-stakes governance state changes.
-  evidence_gaps: Currently modeled via document templates rather than enforced programmatically
-    in GovernanceActionEngine.
-  recommended_next_step: Implement explicit approval transition checks in TransitionRegistry.
+- id: agentic-state-reconciliation-merger
+  rationale: Proposes using LLM reasoning to resolve complex three-way merges of governance
+    documents; semantic merge failure recovery requires deeper safety validation.
+  evidence_gaps: Emerging pattern with low execution frequency in production and insufficient
+    evaluation data on merge conflict safety.
+  recommended_next_step: Define benchmark merge test suites and evaluate failure rates
+    when resolving conflicting YAML/Markdown blocks.
+- id: independent-verifier-subagent
+  rationale: Proposes decoupling generator and verifier subagent roles across .agents
+    and .claude to prevent self-confirmation bias.
+  evidence_gaps: Operational telemetry evaluating verification efficacy versus latency
+    and token overhead has not been demonstrated.
+  recommended_next_step: Run comparative regression evaluations comparing single-agent
+    vs dual-agent verification runs.
+- id: pattern-business-intent-traceability
+  rationale: Strategic vision pattern proposing automated traceability linking high-level
+    business drivers to ADRs and code deltas.
+  evidence_gaps: Lacks concrete runtime implementation; primary evidence consists
+    of design documents and candidate signals.
+  recommended_next_step: Prototype schema models and extraction functions in a pilot
+    project before scoping globally.
+- id: pattern-architecture-knowledge-graph
+  rationale: Envisions multi-hop cross-project dependency modeling over knowledge
+    base artifacts.
+  evidence_gaps: System currently relies on flat filesystem hierarchies; graph indexing
+    engine is not yet implemented.
+  recommended_next_step: Defer until knowledge volume exceeds flat-file query scalability
+    and evaluate graph database integration.
+- id: heuristic-to-pattern-promotion-lifecycle
+  rationale: Governs progressive maturation from speculative heuristics to verified
+    patterns via templates.
+  evidence_gaps: Template definitions exist but automated governance execution paths
+    and transition metrics are incomplete.
+  recommended_next_step: Validate lifecycle execution against a real multi-iteration
+    architectural promotion case.
 duplicate_overlapping_patterns:
 - patterns:
-  - provider-agnostic-llm-facade
+  - provider-agnostic-llm-gateway
   - deterministic-mock-evaluation-harness
   - dual-tier-llm-gateway-abstraction
+  - provider-agnostic-llm-client
   - dual-mode-llm-provider-abstraction
-  - provider-agnostic-llm-gateway
   - pluggable-llm-provider-abstraction
   - provider-agnostic-llm-adapter
   - model-agnostic-provider-indirection
@@ -189,32 +147,35 @@ duplicate_overlapping_patterns:
   - model-agnostic-llm-facade-with-mock-fallback
   - llm-provider-abstraction
   - llm-provider-client-abstraction
-  - deterministic-mock-client
   - llm-provider-adapter
   - mock-llm-for-testing
   - llm-provider-abstraction-with-mock
   - pluggable-llm-provider
   - mock-llm-deterministic-eval
+  - provider-agnostic-llm-port
+  - provider-abstraction-with-mock-parity
   - mock-llm-deterministic-testing
   - mock-llm-testing
   - pluggable-llm-client-abstraction
-  - dual-gateway-mockable-llm-client
+  - model-gateway-provider-abstraction
   - swappable-client-adapter
   - client-adapter-test-double
   - pluggable-adapter-client
   - swappable-provider-adapter
-  - provider-client-adapter
   - polymorphic-client-adapter
   - pluggable-infrastructure-client-adapter
   - pluggable-provider-adapter
   - adapter-based-client-substitution
+  - provider-client-adapter
   - llm-provider-adapter-port
+  - llm-provider-adapter-boundary
   - provider-adapter-strategy
   - llm-client-adapter-strategy
   - external-client-adapter
   - llm-client-adaptor-pattern
   - llm-client-adapter
   - llm-client-abstraction-interface
+  - direction-inversion-via-interfaces
   - strategy-pattern-for-llm-clients
   - adapter-pattern-for-external-dependencies
   - adapter-pattern-for-external-integrations
@@ -230,20 +191,113 @@ duplicate_overlapping_patterns:
   - llm-client-abstraction
   - pluggable-client-strategy
   - test-double-client-substitution
-  - model-gateway-provider-abstraction
-  - provider-agnostic-llm-port
-  - provider-abstraction-with-mock-parity
-  recommended_action: 'Consolidate into canonical pattern: provider-agnostic-llm-facade'
-  rationale: Over 50 redundant proposals describe the same LiteLLM client adapter
-    and MockLLMClient test double pair under different names.
+  - provider-agnostic-llm-abstraction
+  recommended_action: 'Consolidate into canonical pattern: provider-agnostic-llm-gateway'
+  rationale: 'Over 50 redundant proposals represent the identical architectural solution:
+    an adapter facade isolating LiteLLM with a deterministic mock test double.'
 - patterns:
-  - sequential-pipeline-flow-runner
+  - state-machine-governance-engine
+  - finite-state-governance-action-engine
+  - finite-transition-governance-guardrail
+  - state-machine-governance-guardrail
+  - registry-guarded-governance-state-machine
+  - state-machine-constrained-action-engine
+  - stateful-transition-registry
+  - declarative-state-machine-governance
+  - explicit-governance-transition-registry
+  - transition-registry-governance-actions
+  - governance-action-state-machine
+  - governance-state-machine
+  - governance-action-transition
+  - state-transition-registry
+  - transition-registry-governed-state
+  - governance-transition-registry
+  - governance-state-transitions
+  - governance-action-transitions
+  - governance-action-transition-registry
+  - controlled-transition-registry
+  - governance-state-transition-registry
+  - transition-registry-bounded-autonomy
+  - state-transition-governance-engine
+  - transition-registry-state-machine
+  - declarative-transition-registry
+  - transition-registry-governance-state-machine
+  - governance-action-registry
+  - governance-action-engine
+  - modular-governance-action-engine
+  - finite-state-governance-transition-engine
+  recommended_action: 'Consolidate into canonical pattern: state-machine-governance-engine'
+  rationale: Identical mechanism enforcing governance actions through an explicit
+    transition registry table to prevent illegal lifecycle progressions.
+- patterns:
+  - compliance-guardrail-engine
+  - declarative-compliance-findings-aggregation
+  - typed-compliance-synthesis-contract
+  - compliance-guardrail-filtering
+  - declarative-schema-enforced-compliance
+  - compliance-finding-guardrail
+  - typed-governance-contracts
+  - compliance-evaluation-guardrail
+  - compliance-engine-guardrails
+  - compliance-gating
+  - compliance-exception-handling
+  - compliance-gate
+  - automated-compliance-gate
+  - governance-backed-validation-gate
+  - governed-agentic-action
+  - governance-as-code
+  - agent-contract-schema-validation
+  - centralised-governance-engine
+  - governance-compliance-guardrail
+  - compliance-evaluation-gate
+  - rule-based-compliance-guardrail
+  - governance-compliance-gate
+  - governance-compliance-engine
+  - schema-contract-enforcement
+  - post-hoc-compliance-gate
+  - typed-governance-state
+  - compliance-guardrail
+  - compliance-rule-engine
+  - schema-grounded-compliance-engine
+  - declarative-schema-governance-contracts
+  - pattern-schema-guided-reasoning
+  - pydantic-domain-entity-modeling
+  - schema-guided-reasoning
+  - pydantic-governance-domain-modeling
+  - compliance-engine-finding-modeling
+  - governance-domain-entity-modeling
+  - traceable-metric-value-objects
+  - rule-engine-compliance
+  - compliance-rule-evaluation-engine
+  - compliance-engine
+  - compliance-engine-strategy
+  - compliance-engine-rule-checking
+  - compliance-engine-centralized-checker
+  - composition-over-inheritance-for-governance-engines
+  - domain-exception-hierarchy
+  - compliance-engine-as-guardrail
+  - pydantic-governance-domain-models
+  - compliance-engine-rule-validation
+  - compliance-engine-dedicated-checker
+  - policy-compliance-engine
+  - compliance-engine-validation
+  - compliance-engine-findings-pipeline
+  - compliance-engine-validator
+  - compliance-engine-rule-evaluation
+  - compliance-engine-dedicated-validator
+  - pydantic-domain-modeling
+  - compliance-rules-as-code
+  recommended_action: 'Consolidate into canonical pattern: compliance-guardrail-engine'
+  rationale: High duplication around ComplianceEngine and Pydantic finding schemas
+    acting as post-evaluation verification guardrails.
+- patterns:
+  - sequential-flow-pipeline-runner
   - sequential-pipeline-context-propagation
+  - centralized-flow-runner-orchestration
   - sequential-pipeline-orchestration
   - sequential-pipeline-orchestrator
   - sequential-flow-orchestration-pipeline
   - declarative-pipeline-flow-runner
-  - sequential-flow-pipeline-runner
   - sequential-flow-pipeline-orchestration
   - centralized-flow-runner-pipeline
   - centralised-flow-runner-pipeline
@@ -270,102 +324,65 @@ duplicate_overlapping_patterns:
   - sequential-governance-flow-runner
   - pipeline-orchestration-flow-runner
   - pattern-cas-decoupled-execution-model
-  - cli-to-runner-orchestration-boundary
   - flow-runner-application-orchestration
-  - cli-runner-separation
   - flow-runner-orchestration
   - thin-cli-runner-application
-  recommended_action: 'Consolidate into canonical pattern: sequential-pipeline-flow-runner'
-  rationale: All entries describe the central FlowRunner class sequencing stages and
-    propagating shared context across steps.
+  recommended_action: 'Consolidate into canonical pattern: sequential-flow-pipeline-runner'
+  rationale: Dozens of variations capture FlowRunner sequentially executing steps
+    with shared mutable context.
 - patterns:
-  - finite-state-governance-engine
-  - finite-state-governance-action-engine
-  - finite-transition-governance-guardrail
-  - state-machine-constrained-action-engine
-  - stateful-transition-registry
-  - registry-guarded-governance-state-machine
-  - declarative-state-machine-governance
-  - explicit-governance-transition-registry
-  - transition-registry-governance-actions
-  - governance-action-state-machine
-  - governance-state-machine
-  - governance-action-transition
-  - transition-registry-governed-state
-  - governance-transition-registry
-  - governance-action-transitions
-  - governance-action-transition-registry
-  - governance-state-transition-registry
-  - transition-registry-bounded-autonomy
-  - transition-registry-state-machine
-  - state-transition-governance-engine
-  - state-machine-governance-engine
-  - finite-state-governance-transition-engine
-  - declarative-transition-registry
-  - transition-registry-governance-state-machine
-  - governance-action-registry
-  - governance-action-engine
-  recommended_action: 'Consolidate into canonical pattern: finite-state-governance-engine'
-  rationale: Every entry captures the same TransitionRegistry and GovernanceActionEngine
-    enforcement of legal lifecycle state mutations.
-- patterns:
-  - rule-grounded-compliance-evaluation
-  - declarative-compliance-findings-aggregation
-  - typed-compliance-synthesis-contract
-  - evidence-grounded-compliance-scoring
-  - two-tier-compliance-guardrails
-  - compliance-guardrail-filtering
-  - declarative-schema-enforced-compliance
-  - traceable-metric-evaluation-loop
-  - compliance-finding-guardrail
-  - compliance-evaluation-guardrail
-  - compliance-engine-guardrails
-  - compliance-gating
-  - compliance-gate
-  - governance-backed-validation-gate
-  - governance-compliance-guardrail
-  - compliance-engine-guardrail
-  - post-hoc-compliance-gate
-  - compliance-guardrail
-  - compliance-gatekeeper
-  - compliance-rule-engine
-  - compliance-guardrail-engine
-  - governance-compliance-gate
-  - rule-engine-compliance
-  - compliance-rule-evaluation-engine
-  - compliance-engine
-  - compliance-engine-strategy
-  - compliance-engine-rule-checking
-  - compliance-engine-centralized-checker
-  - compliance-engine-rule-validation
-  - compliance-engine-dedicated-checker
-  - policy-compliance-engine
-  - compliance-engine-validation
-  - compliance-engine-findings-pipeline
-  - compliance-engine-validator
-  - compliance-engine-rule-evaluation
-  - compliance-engine-dedicated-validator
-  recommended_action: 'Consolidate into canonical pattern: rule-grounded-compliance-evaluation'
-  rationale: Over 35 duplicate proposals represent the single ComplianceEngine verifying
-    candidate artifacts and producing ComplianceFinding models.
-- patterns:
-  - file-backed-blackboard-workspace
+  - file-backed-blackboard-knowledge-base
+  - file-backed-agentic-knowledge-repository
   - git-backed-knowledge-blackboard
   - knowledge-as-code-blackboard
+  - template-driven-artifact-evolution
   - file-backed-blackboard-knowledge-base
+  - externalized-runtime-context
   - knowledge-blackboard-templates
+  - runtime-execution-context-store
+  - template-driven-knowledge
+  - runtime-evaluation-trace
+  - rule-context-externalization
+  - knowledge-artifact-templates
   - persistent-knowledge-store
+  - evidence-first-persistent-memory
+  - template-driven-governance-artifacts
   - persistent-knowledge-base
+  - trace-persistence
   - persistent-knowledge-base-memory
+  - template-forced-artifact-structure
+  - evidence-first-knowledge-management
+  - knowledge-base-as-memory
+  - evidence-driven-knowledge-blackboard
   - persistent-governance-blackboard
+  - template-contract-enforcement
   - persistent-knowledge-blackboard
+  - template-driven-schema-contracts
+  - template-output-contracts
+  - knowledge-base-memory
+  - runtime-rule-context
+  - template-driven-agent-prompts
+  - rule-context-snapshot
+  - rule-context-injection
+  - knowledge-blackboard
+  - template-driven-knowledge-capture
+  - templated-artifacts
+  - curated-knowledge-taxonomy-with-promotion
   - knowledge-blackboard-memory
   - evidence-first-knowledge-memory
-  - knowledge-folder-structure
+  - template-enforced-agent-contracts
+  - runtime-trace-execution-profile
+  - evidence-driven-knowledge-memory
+  - template-driven-knowledge-artifacts
+  - config-driven-execution-context
+  - knowledge-base-blackboard
+  - template-driven-artifacts
+  - architecture-as-code-rule-context
   - file-backed-blackboard-repository
-  - filesystem-hierarchical-knowledge-store
+  - knowledge-repository-abstraction
   - file-system-knowledge-repository
   - file-backed-knowledge-repository
+  - file-backed-template-convention-repository
   - hierarchical-file-backed-knowledge-store
   - file-backed-hierarchical-knowledge-repository
   - declarative-hierarchical-knowledge-store
@@ -373,119 +390,34 @@ duplicate_overlapping_patterns:
   - hierarchical-file-system-knowledge-store
   - file-based-repository-persistence
   - file-based-knowledge-base-layout
+  - markdown-template-knowledge-capture
   - knowledge-base-artifact-folder-contract
   - knowledge-directory-hierarchy
   - knowledge-artifact-repository-structure
+  - knowledge-base-template-structure
   - knowledge-directory-layout
-  - filesystem-as-knowledge-store
+  - repository-pattern-for-knowledge
+  - template-driven-artifact-consistency
+  - template-driven-knowledge-management
   - knowledge-base-convention-directory
+  - file-system-backed-runtime-state
+  - knowledge-folder-structure
+  - yaml-config-driven-pipeline
   - hierarchical-knowledge-repository-structure
-  - knowledge-repository-abstraction
-  recommended_action: 'Consolidate into canonical pattern: file-backed-blackboard-workspace'
-  rationale: These proposals uniformly describe using the cas-knowledge/ file-tree
-    as a version-controlled blackboard memory.
+  - filesystem-hierarchical-knowledge-store
+  - filesystem-as-knowledge-store
+  recommended_action: 'Consolidate into canonical pattern: file-backed-blackboard-knowledge-base'
+  rationale: Unified pattern representing Git-tracked, template-enforced directory
+    hierarchies (cas-knowledge) as persistent agent blackboard memory.
 - patterns:
-  - deterministic-governance-injection-bootstrap
-  - steering-block-workspace-bootstrapping
-  - bootstrap-governance-block-injection
-  - bootstrap-workspace-injection
-  - workspace-governance-injection-bootstrap
-  - bootstrap-governance-merge
-  - bootstrap-governed-agent-workspace
-  - workspace-bootstrap
-  - workspace-bootstrap-merge
-  - bootstrap-workspace-initialisation
-  - idempotent-config-merge
-  - governance-block-injection
-  - workspace-bootstrap-provisioning
-  - agent-workspace-bootstrap
-  - governance-as-code-merger
-  - agentic-config-merger
-  - idempotent-workspace-bootstrap
-  - workspace-bootstrap-governance-injection
-  - workspace-overlay-bootstrapping
-  - workspace-steering-projection
-  - idempotent-workspace-bootstrapping
-  - symlink-workspace-projection
-  - bootstrap-workspace-merger
-  - workspace-bootstrapping-scaffolding
-  - idempotent-workspace-bootstrap-merger
-  - declarative-template-bootstrapping
-  - workspace-bootstrap-initializer
-  - bootstrap-workspace-init
-  - bootstrap-workspace-initialization
-  - bootstrap-initialization-script
-  - configuration-block-merging
-  - bootstrap-initialization-and-config-merge
-  - bootstrap-initialization-pipeline
-  - bootstrap-configuration-setup
-  - bootstrap-init-workspace
-  - idempotent-workspace-bootstrap-merging
-  - bootstrap-initialization
-  - workspace-bootstrap-merge-copy
-  - governance-block-merge-bootstrap
-  recommended_action: 'Consolidate into canonical pattern: idempotent-workspace-bootstrapping'
-  rationale: All entries reflect the bootstrap.py routines (merge_cas_governance_block,
-    init_workspace, _create_symlink_or_copy) to provision agent workspaces.
-- patterns:
-  - skill-packaged-agent-procedures
-  - agent-skill-markdown-contract
-  - cross-tool-skill-sync
-  - skill-packaged-capability
-  - skill-capability-packages
-  - symlink-skill-sharing
-  - modular-skill-capabilities
-  - skill-packaged-agent-capabilities
-  - declarative-skill-packs
-  - skill-encapsulation
-  - portable-skill-packaging
-  - skill-based-capability-packaging
-  - skill-capability-injection
-  - declarative-skill-packages
-  - skill-module-capabilities
-  - skill-based-agent-capabilities
-  - declarative-agent-skill-packaging
-  - specialised-skill-directory-encapsulation
-  - declarative-subagent-skill-manifests
-  recommended_action: 'Consolidate into canonical pattern: portable-skill-packaging'
-  rationale: Multiple iterations describe packaging skills into directories mirrored
-    across agent harnesses (.agents and .claude).
-- patterns:
-  - skill-evaluation-suites
-  - skill-eval-suite
-  - skill-evaluation-harness
-  - skill-eval-suites
-  - skill-evaluation-suite
-  - evaluatable-skill-suite
-  - declarative-skill-eval-harness
-  - assertion-based-skill-evals
-  - skill-evaluation-framework
-  - evaluation-suite-models
-  - skill-eval-typed-report-models
-  - skill-evaluation-suite-modeling
-  recommended_action: 'Consolidate into canonical pattern: declarative-skill-eval-harness'
-  rationale: Represents the SkillEvalSuite, SkillEvalCase, and SkillAssertions framework
-    executed in CI.
-- patterns:
-  - dedicated-verifier-subagent
-  - verifier-subagent
-  - subagent-verification
-  - independent-verifier-agent
-  - dedicated-verifier-agent
-  - verifier-agent
-  - capability-role-separation
-  - verifier-subagent-delegation
-  - verifier-guardrail-agent
-  - verifier-agent-quality-gate
-  - verification-subagent
-  - subagent-verification-boundary
-  recommended_action: 'Consolidate into canonical pattern: subagent-verification-boundary'
-  rationale: Captures the dedicated verifier agent role defined in .claude/agents/verifier.md
-    and .agents/subagents/verifier.md.
-- patterns:
+  - evidence-derived-health-scoring
   - telemetry-grounded-health-scoring
+  - compliance-driven-health-scoring
   - health-model-observability-guardrail
+  - evidence-grounded-compliance-scoring
   - telemetry-grounded-health-observability
+  - traceable-metric-evaluation-loop
+  - traceable-health-metrics
   - explainable-governance-health-model
   - health-monitor-derived
   - health-dashboard-aggregation
@@ -496,13 +428,16 @@ duplicate_overlapping_patterns:
   - health-and-risk-monitoring
   - health-observability
   - health-dashboard-monitoring
-  - health-observability-feedback
   - self-reported-health-observability
+  - health-observability-feedback
+  - traceable-governance-metrics
+  - health-monitoring-dashboard
+  - system-health-dashboard
   - health-dashboard-projection
   - governance-health-monitoring
   - derived-health-signal
+  - health-dashboard-self-monitoring
   - health-metrics-computation
-  - deterministic-health-scoring
   - pure-functional-health-evaluation
   - declarative-health-scoring-pipeline
   - deterministic-health-and-compliance-evaluation
@@ -521,8 +456,6 @@ duplicate_overlapping_patterns:
   - health-model-derived-value
   - health-calculation-strategy
   - health-calculation-function
-  - health-status-calculation
-  - pure-function-health-calculation
   - composite-health-calculation
   - health-dashboard-metrics
   - health-metrics-dashboard
@@ -532,67 +465,121 @@ duplicate_overlapping_patterns:
   - health-metric-calculation
   - pure-function-health-metric
   - declarative-health-evaluation-engine
-  recommended_action: 'Consolidate into canonical pattern: deterministic-health-scoring'
-  rationale: Over 40 variants describe src/cas_runner/dashboard/health_model.py computing
-    HealthStatus and reasons from metrics.
+  recommended_action: 'Consolidate into canonical pattern: evidence-derived-health-scoring'
+  rationale: Consolidates all variations of pure functional calculation of HealthStatus
+    and diagnostic reason strings from compliance metrics.
 - patterns:
-  - reconciliation-agentic-merger
-  - agentic-merge-resolution
-  - agentic-knowledge-reconciler
-  - agentic-merge-resolution-loop
-  - agentic-diff-merger
-  - agentic-reconciliation-merger
-  - agentic-semantic-merge-resolution
-  - agentic-discrepancy-merger
-  - agentic-merger-artifact-reconciliation
-  - agentic-merger-pattern
-  - agentic-merger
-  - agentic-merge
-  - agentic-context-merge
-  - agentic-governance-merger
-  - agent-context-merger
+  - idempotent-workspace-bootstrap-merger
+  - deterministic-governance-injection-bootstrap
+  - steering-block-workspace-bootstrapping
+  - bootstrap-governance-block-injection
+  - bootstrap-workspace-injection
+  - workspace-governance-injection-bootstrap
+  - bootstrap-governance-merge
+  - bootstrap-governed-agent-workspace
+  - workspace-bootstrap
+  - workspace-bootstrap-merge
+  - agentic-bootstrap-merge
+  - governance-block-injection
+  - workspace-bootstrap-provisioning
+  - bootstrap-governance-injection
+  - multiprovider-config-generation
+  - bootstrap-workspace-setup
+  - bootstrap-config-sync
+  - multi-runtime-config-sync
   - cross-framework-context-merge
-  - agentic-artifact-merger
-  - agentic-merge-structured-resolution
-  - agentic-knowledge-reconciliation-merger
+  - workspace-bootstrap-governance-injection
+  - governance-instruction-projection
+  - agentic-config-merger
+  - idempotent-workspace-bootstrap
+  - governance-block-merging
+  - agent-workspace-bootstrap
+  - agent-context-merger
+  - governance-as-code-merger
+  - config-sync-across-agents
+  - workspace-agent-steering-injection
+  - workspace-steering-projection
+  - workspace-bootstrap-template-injection
+  - workspace-bootstrap-merger
+  - workspace-bootstrapping-scaffolding
+  - idempotent-workspace-bootstrap-merger
+  - declarative-template-bootstrapping
+  - workspace-bootstrap-configuration-merging
+  - workspace-bootstrap-initializer
+  - bootstrap-workspace-init
+  - bootstrap-workspace-initialization
+  - factory-method-bootstrap
+  - configuration-merging-heuristic
+  - configuration-block-merging
+  - bootstrap-initialization-and-config-merge
+  - configuration-driven-workspace-setup
+  - bootstrap-configuration-merging
+  - configuration-merge-bootstrap
+  - workspace-initialization-setup
+  - bootstrap-initialization-pipeline
+  - bootstrap-configuration-setup
   - agentic-configuration-merger
-  recommended_action: 'Consolidate into canonical pattern: reconciliation-agentic-merger'
-  rationale: Covers the LLM-assisted AgenticMerger in src/cas_runner/governance/agentic_merger.py
-    reconciling semantic diffs.
+  - bootstrap-init-workspace
+  - idempotent-workspace-bootstrap-merging
+  - bootstrap-initialization
+  - workspace-bootstrap-merge-copy
+  - governance-block-merge-bootstrap
+  - idempotent-symlink-scaffolding-bootstrap
+  - workspace-overlay-bootstrapping
+  - symlink-workspace-projection
+  - pattern-non-destructive-additive-bootstrapping
+  - pattern-hierarchical-provenance-configuration
+  recommended_action: 'Consolidate into project pattern: idempotent-workspace-bootstrap-merger'
+  rationale: High duplication around bootstrap.py routines (merge_cas_governance_block,
+    init_workspace, symlinking Claude and agent settings).
 - patterns:
-  - heterogeneous-agent-telemetry-adapter
-  - multi-harness-telemetry-adapter
-  - canonical-telemetry-adapter
-  - adapter-based-telemetry-normalization
-  - adapter-telemetry-normalization
-  - heterogeneous-telemetry-adapter-pipeline
-  - heterogeneous-agent-telemetry-normalization
-  - telemetry-adapter-normalization
-  - telemetry-adapter-stack
-  - telemetry-adapter-strategy
-  recommended_action: 'Consolidate into canonical pattern: heterogeneous-agent-telemetry-normalization'
-  rationale: All entries represent the AgentTelemetrySpan adapters in src/cas_runner/dashboard/agent_telemetry.py.
+  - declarative-agent-skill-packaging
+  - skill-packaged-agent-procedures
+  - agent-skill-markdown-contract
+  - cross-tool-skill-sync
+  - skill-packaged-capability
+  - skill-capability-packages
+  - symlink-skill-sharing
+  - modular-skill-capabilities
+  - skill-packaged-agent-capabilities
+  - declarative-skill-packs
+  - skill-encapsulation
+  - capability-role-separation
+  - skill-based-capability-packaging
+  - skill-capability-injection
+  - declarative-skill-packages
+  - skill-module-capabilities
+  - skill-based-agent-capabilities
+  - declarative-agent-skill-directory
+  - specialised-skill-directory-encapsulation
+  - declarative-subagent-skill-manifests
+  - agent-skill-directory-contract
+  recommended_action: 'Consolidate into canonical pattern: declarative-agent-skill-packaging'
+  rationale: Consolidates all entries capturing self-contained directory bundles (.agents/skills,
+    .claude/skills) providing modular agent capabilities.
 - patterns:
-  - schema-enforced-domain-contracts
-  - typed-contracts-for-agent-context
-  - typed-data-contracts
-  - agent-contract-schema-validation
-  - typed-contract-models
-  - declarative-schema-governance-contracts
-  - pydantic-domain-entity-modeling
-  - pydantic-governance-domain-modeling
-  - pydantic-domain-modeling
-  - pydantic-governance-domain-models
-  - pattern-schema-guided-reasoning
-  - schema-guided-reasoning
-  recommended_action: 'Consolidate into canonical pattern: schema-enforced-domain-contracts'
-  rationale: All entries identify Pydantic schema validation as the primary contract
-    mechanism across agent steps and models.
+  - telemetry-observable-agent-steps
+  - telemetry-grounded-traceability
+  - traceable-metric-telemetry-envelope
+  - telemetry-grounded-runtime-tracing
+  - traceable-metric-telemetry
+  - telemetry-grounded-evaluations
+  - distributed-tracing-observability
+  - traceable-metrics-and-tracing
+  - trace-based-observability
+  - traceable-agent-execution
+  - observability-tracing
+  - evidence-linked-traceable-reporting
+  - execution-trace-logging
+  - open-telemetry-trace-pipeline
+  - observability-via-opentelemetry
+  recommended_action: 'Consolidate into canonical pattern: telemetry-observable-agent-steps'
+  rationale: Consolidates telemetry instrumentation using OpenTelemetry SDK dependencies
+    to trace agent execution spans and metric envelopes.
 - patterns:
   - declarative-steering-projection
+  - git-delta-prompt-fact-projection
   - steering-fact-projection
-  - delta-driven-prompt-fact-projection
-  - structured-fact-projection-indexing
   - grounded-prompt-fact-projection
   - steering-context-projection
   - prompt-fact-projection
@@ -603,59 +590,113 @@ duplicate_overlapping_patterns:
   - evidence-derived-steering-facts
   - steering-evidence-index
   - prompt-fact-contract
+  - capability-lineage-tracking
   - git-delta-steering
   - prompt-fact-extraction
   - structured-steering-context
+  - architectural-intent-tracking
+  - typed-data-contracts
   - prompt-fact-runtime-index
-  - git-delta-as-evidence
   - steering-contract-models
-  - steering-data-models
-  - data-transfer-object-ingestion
-  - capability-lineage-steering-models
-  - steering-capability-delta-modeling
+  - git-delta-as-evidence
   - steering-rule-projection
-  recommended_action: 'Consolidate into canonical pattern: delta-driven-prompt-fact-projection'
-  rationale: All entries describe transforming Git deltas and capability records into
-    PromptFact objects within SteeringRuntimeIndex.
+  - capability-based-state-model
+  - structured-fact-projection-indexing
+  - capability-lineage-anchoring
+  - steering-capability-delta-modeling
+  - capability-lineage-steering-models
+  - data-transfer-object-ingestion
+  - steering-data-models
+  recommended_action: 'Consolidate into canonical pattern: declarative-steering-projection'
+  rationale: Consolidates all variations of extracting Git deltas and capability lineage
+    into typed PromptFact indices to ground agent context.
 - patterns:
-  - layered-governance-service-facade
-  - service-facade-orchestration
-  - service-layer-facade
-  - service-facade-application-boundary
-  - application-service-facade
-  - service-engine-separation
-  - layered-service-engine-orchestration
-  - governance-action-service-use-case-boundary
-  - governance-action-service-orchestration
-  - governance-action-service-facade
-  - governance-action-service-layer
-  - service-layer-orchestration
-  - service-wrapper-facade
-  - governance-service-facade
-  - service-facade-action-orchestrator
-  - service-engine-layer-separation
-  - governance-service-separation
-  - service-layer-pattern
-  - service-layer-for-governance-actions
-  - service-layer-encapsulation
-  - action-engine-service-separation
-  recommended_action: 'Consolidate into canonical pattern: layered-governance-service-facade'
-  rationale: All entries represent the GovernanceActionService application service
-    facade orchestrating action and compliance engines.
+  - agentic-state-reconciliation-merger
+  - agentic-merge-resolution
+  - agentic-knowledge-reconciler
+  - agentic-merge-resolution-loop
+  - agentic-reconciliation-merger
+  - agentic-semantic-merge-resolution
+  - agentic-discrepancy-merger
+  - agentic-diff-merger
+  - agentic-merger-artifact-reconciliation
+  - agentic-merger-pattern
+  - agentic-merger
+  - agentic-context-merge
+  - controlled-agent-writes
+  - agentic-governance-merger
+  - agentic-merge
+  - agentic-conflict-resolution-merger
+  - agentic-merge-structured-resolution
+  - agentic-artifact-merger
+  - agentic-knowledge-reconciliation-merger
+  recommended_action: 'Consolidate into candidate pattern: agentic-state-reconciliation-merger'
+  rationale: High duplication representing AgenticMerger logic using LLM synthesis
+    to resolve non-trivial Git conflicts in governance documentation.
+- patterns:
+  - heterogeneous-agent-telemetry-adapter
+  - multi-adapter-agent-telemetry
+  - multi-harness-telemetry-adapter
+  - telemetry-adapter-normalization
+  - telemetry-adapter-stack
+  - telemetry-adapter-strategy
+  - adapter-based-telemetry-normalization
+  - canonical-telemetry-adapter
+  - heterogeneous-telemetry-adapter-pipeline
+  - adapter-telemetry-normalization
+  - telemetry-normalizer-adapter
+  recommended_action: 'Consolidate into project pattern: heterogeneous-agent-telemetry-adapter'
+  rationale: All proposals capture agent_telemetry.py adapter subclasses (ClaudeCodeTelemetryAdapter,
+    AntigravityTelemetryAdapter) translating tool traces into AgentTelemetrySpan.
+- patterns:
+  - ci-workflow-constraint-suite
+  - deterministic-workflow-validation
+  - structural-cicd-policy-validation
+  - ci-architecture-lifecycle
+  - ci-governance-enforcement
+  - ci-workflow-validation
+  - ci-workflows-as-agents
+  - orchestration-via-cli-and-ci
+  - agentic-validation-workflows
+  - scheduled-agentic-workflows
+  - ci-orchestrated-agent-pipelines
+  - ci-artifact-validation
+  - ci-cd-agent-pipeline
+  - ci-workflow-validation-gate
+  - ci-driven-agentic-evaluation
+  - ci-orchestrated-agentic-workflows
+  - ci-config-validation
+  - workflow-validation-gates
+  - pipeline-definition-validation
+  - ci-validation-gates
+  - pattern-automated-skill-enforcement-gate
+  - ci-workflow-validation-gates
+  - ci-cd-validation-script
+  - workflow-validation-script
+  - ci-replace-hardcoded-workflows
+  - ci-validation-script-suite
+  - ci-workflow-static-validation-script
+  - workflow-validation-gate
+  - pattern-continuous-governance-loop
+  - pattern-code-intelligence-drift-detection
+  recommended_action: 'Consolidate into project pattern: ci-workflow-constraint-suite'
+  rationale: Extensive repetition describing validate_workflows.py and GitHub Actions
+    governance workflows in ideas-to-life-cas.
 promotion_recommendations:
   immediate_candidates:
-  - provider-agnostic-llm-facade
-  - sequential-pipeline-flow-runner
-  - finite-state-governance-engine
-  - schema-enforced-domain-contracts
-  - file-backed-blackboard-workspace
-  - rule-grounded-compliance-evaluation
+  - provider-agnostic-llm-gateway
+  - state-machine-governance-engine
+  - compliance-guardrail-engine
+  - file-backed-blackboard-knowledge-base
+  - sequential-flow-pipeline-runner
   deferred_candidates:
-  - reconciliation-agentic-merger
-  - ci-encoded-architecture-guardrails
-  - pattern-scope-classification-framework
+  - declarative-agent-skill-packaging
+  - evidence-derived-health-scoring
+  - declarative-steering-projection
+  - telemetry-observable-agent-steps
   additional_evidence_required:
-  - pattern-code-intelligence-drift-alignment
-  - pattern-automated-detect-analyse-execute-loop
-  - lineage-aware-architectural-delta-slicing
-  - human-in-the-loop-governance
+  - agentic-state-reconciliation-merger
+  - independent-verifier-subagent
+  - pattern-business-intent-traceability
+  - pattern-architecture-knowledge-graph
+  - heuristic-to-pattern-promotion-lifecycle

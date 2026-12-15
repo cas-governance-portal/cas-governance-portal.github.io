@@ -1,34 +1,35 @@
 pattern_proposals:
 - pattern_id: pydantic-domain-entity-modeling
   name: Pydantic Domain Entity Modeling
-  pattern_classification: architectural
-  pattern_maturity: emerging
+  pattern_classification: governance
+  pattern_maturity: strategic_direction
   knowledgeType: signal
   decision:
     status: proposed
     decided_by: system
-    date: '2026-11-18'
+    date: '2026-12-15'
   derived_from:
     signals: []
     architecture_work: []
     supporting_evidence:
     - src/cas_runner/governance/models.py (ResolutionResult, TraceableMetric, GovernanceInventory,
       GovernanceHealth, GovernanceThroughput, GovernanceRisks, ComplianceFinding,
-      ComplianceMetrics, GovernanceException, GovernanceAction) - Complete domain
-      boundary defined using structured Pydantic models.
-  description: Declares immutable and typed governance records, compliance metrics,
-    and action states using Pydantic models.
+      ComplianceMetrics, GovernanceException, GovernanceAction) - Defines domain structures
+      representing architecture health, metrics, exceptions, and actions.
+  description: Core governance entities, metrics, and state assessments are modeled
+    as immutable or strongly typed Pydantic structures.
   pattern_type: emerging
   applies_to:
   - ideas-to-life-cas
   rationale:
-  - 'Intent: Ensure strict type validation, serialization consistency, and domain
-    invariant enforcement across governance workflows.'
-  - 'Context: Governance records, compliance findings, and action results must be
-    passed across file boundaries, CLI commands, and metric dashboards.'
-  - 'Force: Data ingested from YAML and JSON files may have missing or malformed attributes.'
-  - 'Force: Downstream consumers require guaranteed typings without scattered runtime
-    type guards.'
+  - 'Intent: Ensure runtime type safety, schema guarantees, and declarative serializability
+    for governance artifacts across domain services.'
+  - 'Context: The system processes governance actions, throughput calculations, and
+    compliance findings across CLI commands and web APIs.'
+  - 'Force: Dynamic JSON inputs from tools and files can easily violate architectural
+    contracts.'
+  - 'Force: Need for consistent serialization across CLI runners and showcase web
+    services.'
   evidence_strength: high
   confidence: high
 - pattern_id: transition-registry-state-machine
@@ -39,26 +40,26 @@ pattern_proposals:
   decision:
     status: proposed
     decided_by: system
-    date: '2026-11-18'
+    date: '2026-12-15'
   derived_from:
     signals: []
     architecture_work: []
     supporting_evidence:
     - src/cas_runner/governance/governance_action_engine.py (TransitionRegistry, GovernanceActionEngine)
-      - TransitionRegistry encapsulates permitted transition paths enforced by GovernanceActionEngine.
-  description: Manages valid state transitions and governance progression through
-    an explicit transition registry table.
+      - TransitionRegistry governs allowed state progressions executed by GovernanceActionEngine.
+  description: State transitions and permitted actions are managed through an explicit
+    TransitionRegistry decoupled from the action execution engine.
   pattern_type: emerging
   applies_to:
   - ideas-to-life-cas
   rationale:
-  - 'Intent: Prevent invalid status transitions in governance artifacts and enforce
-    deterministic life-cycle progression.'
-  - 'Context: Governance actions, decision records, and architectural work items progress
-    through discrete review and promotion stages.'
-  - 'Force: Ad-hoc status modification leads to orphaned or inconsistently approved
-    governance records.'
-  - 'Force: Decoupling the transition validation logic from execution engines.'
+  - 'Intent: Centralize and constrain allowed state transitions of architecture governance
+    items to prevent invalid state progressions.'
+  - 'Context: Governance actions (approvals, exceptions, remediations) change the
+    status of architectural assets.'
+  - 'Force: Scattering state checks across multiple engine methods leads to inconsistent
+    rules.'
+  - 'Force: Need for verifiable audit trails on state changes.'
   evidence_strength: high
   confidence: high
 - pattern_id: pure-functional-health-evaluation
@@ -386,34 +387,36 @@ pattern_proposals:
 - pattern_id: file-backed-knowledge-repository
   name: File-Backed Knowledge Repository
   pattern_classification: architectural
-  pattern_maturity: established
+  pattern_maturity: strategic_direction
   knowledgeType: signal
   decision:
     status: proposed
     decided_by: system
-    date: '2026-09-26'
+    date: '2026-12-15'
   derived_from:
     signals: []
     architecture_work: []
     supporting_evidence:
-    - src/cas_runner/bootstrap.py (merge_cas_governance_block, init_workspace, bootstrap)
-      - Initializes and updates local workspace structures against knowledge templates.
-    - cas-knowledge/ - Repository root for global rules, project configurations, and
-      runtime state.
-  description: Persistent architectural and governance state is structured in version-controlled
-    markdown, YAML, and JSON directories.
-  pattern_type: implemented
+    - cas-knowledge/templates/architecture_decision_record_template.md - Standardized
+      ADR markdown schema.
+    - cas-knowledge/templates/pattern_template.md - Standardized pattern template
+      for architectural documentation.
+    - cas-knowledge/runtime/execution-profile.yaml - File-backed persistence of runtime
+      execution profiles.
+  description: Architecture knowledge, decisions, rules, and runtime states are persisted
+    as human-readable Markdown, YAML, and JSON files in a deterministic hierarchy.
+  pattern_type: emerging
   applies_to:
   - ideas-to-life-cas
   rationale:
-  - 'Intent: Use git as the source of truth for architecture decisions, patterns,
-    governance rules, and runtime profiles.'
-  - 'Context: Architecture artifacts need transparency, branchability, peer-review
-    capabilities, and audit histories without database lock-in.'
-  - 'Force: Decisions and patterns must be visible and editable by developers directly
-    in source control.'
-  - 'Force: Runtime tools must be able to read and write execution context without
-    external relational infrastructure.'
+  - 'Intent: Enable GitOps-driven version control, peer reviews, and human-readable
+    tracking for architectural records without requiring a dedicated database.'
+  - 'Context: The system records decisions, rules, execution profiles, and architecture
+    evolution over time.'
+  - 'Force: Traditional databases obscure architecture rationale behind opaque storage
+    systems.'
+  - 'Force: Architects and developers need version-controlled text files that integrate
+    directly with Git PR workflows.'
   evidence_strength: high
   confidence: high
 - pattern_id: workspace-bootstrap-template-injection
@@ -6876,5 +6879,106 @@ pattern_proposals:
   - 'Force: Manual distribution of governance files leads to drift across multiple
     development workspaces.'
   - 'Force: Operating systems without symlink support require fallback file copying.'
+  evidence_strength: high
+  confidence: high
+- pattern_id: telemetry-normalizer-adapter
+  name: Telemetry Normalizer Adapter
+  pattern_classification: architectural
+  pattern_maturity: strategic_direction
+  knowledgeType: signal
+  decision:
+    status: proposed
+    decided_by: system
+    date: '2026-12-15'
+  derived_from:
+    signals: []
+    architecture_work: []
+    supporting_evidence:
+    - src/cas_runner/dashboard/agent_telemetry.py (_normalize_iso, _parse_iso_epoch,
+      _infer_provider, estimate_agent_cost_usd, _matches_workspace, AgentTelemetrySpan,
+      CodingAgentTelemetryAdapter, AntigravityTelemetryAdapter, ClaudeCodeTelemetryAdapter)
+      - Multiple telemetry adapters map proprietary tool logs into canonical AgentTelemetrySpan
+      models.
+  description: Normalizes disparate logging, tracing, and metric formats from different
+    tools into a standardized AgentTelemetrySpan schema.
+  pattern_type: emerging
+  applies_to:
+  - ideas-to-life-cas
+  rationale:
+  - 'Intent: Unify heterogeneous workspace and tool execution spans into a uniform
+    data model for health and cost estimation.'
+  - 'Context: Different subsystems and coding agents generate disparate log and trace
+    formats with varied timestamp conventions and metadata keys.'
+  - 'Force: Diverse trace inputs have varying date formats, provider names, and workspace
+    contexts.'
+  - 'Force: Downstream analytics and health calculators require unified span definitions.'
+  evidence_strength: high
+  confidence: high
+- pattern_id: service-engine-facade-separation
+  name: Service-Engine Facade Separation
+  pattern_classification: governance
+  pattern_maturity: strategic_direction
+  knowledgeType: signal
+  decision:
+    status: proposed
+    decided_by: system
+    date: '2026-12-15'
+  derived_from:
+    signals: []
+    architecture_work: []
+    supporting_evidence:
+    - src/cas_runner/governance/governance_action_service.py (GovernanceActionService)
+      - Application service coordinating governance tasks.
+    - src/cas_runner/governance/governance_action_engine.py (GovernanceActionEngine)
+      - Underlying engine executing transitions and rule mutations.
+    - src/cas_runner/governance/compliance_engine.py (ComplianceEngine) - Evaluates
+      compliance findings and rules.
+  description: Separates high-level application orchestration (Service) from core
+    rule evaluation and mutation mechanics (Engines).
+  pattern_type: emerging
+  applies_to:
+  - ideas-to-life-cas
+  rationale:
+  - 'Intent: Provide a clean boundary where external CLI or API commands interact
+    with a coarse-grained service, keeping engine rules modular.'
+  - 'Context: Governance tasks involve multiple operations: rule verification, finding
+    resolution, and persistence.'
+  - 'Force: CLI handlers become bloated if they coordinate multiple domain engines
+    directly.'
+  - 'Force: Engines should remain focused on domain rules without handling application-level
+    I/O workflows.'
+  evidence_strength: high
+  confidence: high
+- pattern_id: bff-rest-route-projection
+  name: BFF REST Route Projection
+  pattern_classification: architectural
+  pattern_maturity: emerging
+  knowledgeType: signal
+  decision:
+    status: proposed
+    decided_by: system
+    date: '2026-12-15'
+  derived_from:
+    signals: []
+    architecture_work: []
+    supporting_evidence:
+    - showcase/app/api/adrs/route.ts - Projects ADR list for web display.
+    - showcase/app/api/architecture/c4/route.ts - Projects C4 architecture diagram
+      data to presentation layer.
+    - showcase/app/api/config/route.ts - Configuration management endpoint for showcase
+      portal.
+  description: Lightweight API endpoints in the web showcase project architectural
+    state and C4 representations to client components.
+  pattern_type: emerging
+  applies_to:
+  - ideas-to-life-cas
+  rationale:
+  - 'Intent: Provide dedicated HTTP route handlers serving filtered domain projections
+    (ADRs, C4 diagrams, configs) to the UI.'
+  - 'Context: The showcase web portal requires read access to architecture decisions
+    and C4 structures without loading the full CLI runner environment.'
+  - 'Force: Showcase runs on lightweight edge/Node/Cloudflare runtimes and cannot
+    invoke full Python CLI scripts directly.'
+  - 'Force: Frontend components require structured JSON rather than raw markdown files.'
   evidence_strength: high
   confidence: high
